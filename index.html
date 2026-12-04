@@ -1,0 +1,3039 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poke Ria — Crea la tua poke bowl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Courier+Prime:wght@400;700&family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --coral: #f20d24;
+    --coral-d: #c9001b;
+    --coral-l: #ffe1e5;
+    --teal: #1c1c1f;
+    --teal-d: #101013;
+    --teal-l: #e8e8eb;
+    --cream: #ffffff;
+    --ink: #111114;
+    --u: calc(min(100vw, 177.78vh) / 100);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: none !important;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1a2224;
+    font-family: 'Fredoka', sans-serif;
+    color: var(--ink);
+  }
+
+  /* Counter background */
+  #counter {
+    position: fixed;
+    inset: -2%;
+    background-size: cover;
+    background-position: center;
+    z-index: 0;
+  }
+  #counter::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(10, 25, 27, 0.36) 100%);
+    pointer-events: none;
+  }
+
+  /* Main 16:9 Stage */
+  #scene {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: calc(100 * var(--u));
+    height: calc(56.25 * var(--u));
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    overflow: visible;
+  }
+
+  /* Nav Band */
+  #band {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(3.1 * var(--u));
+    background: var(--coral);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 calc(2.4 * var(--u));
+    box-shadow: 0 calc(0.3 * var(--u)) calc(0.8 * var(--u)) rgba(0, 0, 0, 0.16);
+  }
+  #band::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(-0.68 * var(--u));
+    height: calc(0.7 * var(--u));
+    background: radial-gradient(circle at 50% 0, var(--coral) 68%, transparent 71%);
+    background-size: calc(1.4 * var(--u)) calc(0.7 * var(--u));
+    background-repeat: repeat-x;
+    pointer-events: none;
+    filter: drop-shadow(0 calc(0.25 * var(--u)) calc(0.2 * var(--u)) rgba(0,0,0,0.12));
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: calc(2.1 * var(--u));
+    margin-left: auto;
+    margin-right: calc(3.5 * var(--u));
+  }
+  .nav-link {
+    position: relative;
+    color: var(--teal-d);
+    font-weight: 600;
+    font-size: calc(0.95 * var(--u));
+    text-decoration: none;
+    padding: calc(0.2 * var(--u)) 0;
+    letter-spacing: 0.01em;
+  }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(0.16 * var(--u));
+    background: var(--teal-d);
+    border-radius: 99px;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .nav-link:hover::after,
+  .nav-link.active::after {
+    transform: scaleX(1);
+  }
+
+  #how-btn {
+    display: flex;
+    align-items: center;
+    gap: calc(0.45 * var(--u));
+    background: transparent;
+    border: none;
+    color: var(--teal-d);
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: calc(0.92 * var(--u));
+    padding: calc(0.25 * var(--u)) calc(0.5 * var(--u));
+  }
+  #how-btn .q-ring {
+    width: calc(1.35 * var(--u));
+    height: calc(1.35 * var(--u));
+    border-radius: 50%;
+    border: calc(0.15 * var(--u)) solid var(--teal-d);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(0.82 * var(--u));
+    line-height: 1;
+  }
+
+  #how-popover {
+    position: fixed;
+    top: calc(4.3 * var(--u));
+    right: calc(2.2 * var(--u));
+    width: calc(19.5 * var(--u));
+    background: var(--cream);
+    border: calc(0.18 * var(--u)) solid var(--teal);
+    border-radius: calc(1.1 * var(--u));
+    padding: calc(1.1 * var(--u)) calc(1.25 * var(--u));
+    box-shadow: 0 calc(0.8 * var(--u)) calc(1.8 * var(--u)) rgba(15, 59, 62, 0.25);
+    z-index: 60;
+    opacity: 0;
+    transform: translateY(calc(-0.6 * var(--u))) scale(0.95);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #how-popover.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  #how-popover h4 {
+    margin: 0 0 calc(0.65 * var(--u));
+    font-family: 'Lilita One', cursive;
+    color: var(--teal);
+    font-size: calc(1.15 * var(--u));
+    letter-spacing: 0.02em;
+  }
+  #how-popover ol {
+    margin: 0;
+    padding-left: calc(1.3 * var(--u));
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.45 * var(--u));
+    font-size: calc(0.88 * var(--u));
+    font-weight: 500;
+    color: var(--ink);
+  }
+  #how-popover ol li::marker {
+    color: var(--coral-d);
+    font-weight: 700;
+  }
+
+  /* Logo & Stickers */
+  #logo-wrap {
+    position: absolute;
+    left: calc(2.2 * var(--u));
+    top: calc(4.6 * var(--u));
+    display: flex;
+    align-items: center;
+    gap: calc(0.95 * var(--u));
+    z-index: 15;
+    pointer-events: none;
+  }
+  .logo-stack {
+    display: flex;
+    flex-direction: column;
+    font-family: 'Lilita One', cursive;
+    font-size: calc(3.9 * var(--u));
+    line-height: 0.82;
+    letter-spacing: 0.02em;
+    -webkit-text-stroke: calc(0.16 * var(--u)) #ffffff;
+    paint-order: stroke fill;
+    filter: drop-shadow(0 calc(0.28 * var(--u)) calc(0.32 * var(--u)) rgba(15, 59, 62, 0.28));
+  }
+  .logo-poke { color: var(--teal); }
+  .logo-ria { color: var(--coral); }
+
+  .logo-tagline {
+    font-family: 'Caveat Brush', cursive;
+    font-size: calc(1.8 * var(--u));
+    line-height: 0.95;
+    color: var(--coral);
+    transform: rotate(-5deg);
+    -webkit-text-stroke: calc(0.08 * var(--u)) #ffffff;
+    paint-order: stroke fill;
+    filter: drop-shadow(0 calc(0.18 * var(--u)) calc(0.22 * var(--u)) rgba(15, 59, 62, 0.22));
+  }
+
+  .sticker {
+    position: absolute;
+    font-family: 'Caveat Brush', cursive;
+    pointer-events: none;
+    z-index: 14;
+    -webkit-text-stroke: calc(0.1 * var(--u)) #ffffff;
+    paint-order: stroke fill;
+    filter: drop-shadow(0 calc(0.22 * var(--u)) calc(0.28 * var(--u)) rgba(15, 59, 62, 0.25));
+  }
+  #sticker-tr {
+    right: calc(4.5 * var(--u));
+    top: calc(4.3 * var(--u));
+    font-size: calc(2.1 * var(--u));
+    color: var(--teal);
+    transform: rotate(3deg);
+  }
+  #sticker-bl {
+    left: calc(2 * var(--u));
+    top: calc(51.6 * var(--u));
+    font-size: calc(2.15 * var(--u));
+    color: var(--coral);
+    transform: rotate(-3deg);
+  }
+  #sticker-br {
+    right: calc(2.6 * var(--u));
+    top: calc(50.8 * var(--u));
+    font-size: calc(2.25 * var(--u));
+    color: var(--coral);
+    transform: rotate(-6deg);
+  }
+
+  /* Intro State */
+  #intro-copy {
+    position: absolute;
+    left: calc(7 * var(--u));
+    top: calc(17 * var(--u));
+    width: calc(24 * var(--u));
+    z-index: 20;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+  }
+  #intro-copy h1 {
+    margin: 0 0 calc(1.1 * var(--u));
+    font-family: 'Lilita One', cursive;
+    font-size: calc(3.6 * var(--u));
+    line-height: 1.02;
+    color: var(--teal);
+    -webkit-text-stroke: calc(0.12 * var(--u)) rgba(255, 255, 255, 0.85);
+    paint-order: stroke fill;
+    filter: drop-shadow(0 calc(0.22 * var(--u)) calc(0.35 * var(--u)) rgba(15, 59, 62, 0.18));
+  }
+  #intro-copy p {
+    margin: 0;
+    font-size: calc(1.05 * var(--u));
+    line-height: 1.45;
+    font-weight: 500;
+    color: var(--ink);
+    background: rgba(255, 248, 240, 0.72);
+    padding: calc(0.8 * var(--u)) calc(1 * var(--u));
+    border-radius: calc(0.8 * var(--u));
+    backdrop-filter: blur(4px);
+  }
+
+  #intro-box {
+    position: absolute;
+    left: calc(32.5 * var(--u));
+    top: calc(16.4 * var(--u));
+    width: calc(38 * var(--u));
+    height: calc(30 * var(--u));
+    z-index: 20;
+    transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s ease;
+  }
+  #intro-box:hover {
+    transform: translateY(calc(-0.8 * var(--u))) rotate(-1deg);
+  }
+
+  #open-btn {
+    position: absolute;
+    left: 50%;
+    top: calc(46 * var(--u));
+    transform: translateX(-50%);
+    background: var(--teal);
+    color: var(--cream);
+    border: calc(0.18 * var(--u)) solid #ffffff;
+    border-radius: 999px;
+    padding: calc(0.85 * var(--u)) calc(2 * var(--u));
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: calc(1.15 * var(--u));
+    letter-spacing: 0.02em;
+    box-shadow: 0 calc(0.5 * var(--u)) calc(1.2 * var(--u)) rgba(10, 81, 85, 0.35);
+    z-index: 22;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, opacity 0.4s ease;
+  }
+  #open-btn:hover {
+    background: var(--teal-d);
+    transform: translateX(-50%) translateY(-3px) scale(1.04);
+  }
+
+  body.open #intro-copy {
+    transform: translateX(calc(-8 * var(--u)));
+    opacity: 0;
+    pointer-events: none;
+  }
+  body.open #intro-box {
+    transform: translateY(calc(-4 * var(--u))) rotate(-4deg) scale(1.04);
+    opacity: 0;
+    pointer-events: none;
+  }
+  body.open #open-btn {
+    opacity: 0;
+    transform: translateX(-50%) translateY(calc(1.5 * var(--u))) scale(0.9);
+    pointer-events: none;
+  }
+
+  /* Staggered Builder Entrance */
+  .b-el {
+    opacity: 0;
+    transform: translateY(30px) scale(0.8);
+    pointer-events: none;
+    transition:
+      opacity 0.45s ease var(--stagger, 0ms),
+      transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) var(--stagger, 0ms);
+  }
+  body.open .b-el {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  /* Pans */
+  .pan-slot {
+    position: absolute;
+    width: calc(9.2 * var(--u));
+    height: calc(9.4 * var(--u));
+    z-index: 12;
+  }
+  .pan-visual {
+    position: relative;
+    width: 100%;
+    height: calc(7.4 * var(--u));
+    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .pan-slot:hover .pan-visual {
+    transform: translateY(-5px) scale(1.03);
+  }
+  .pan-tag {
+    position: absolute;
+    left: 50%;
+    bottom: calc(-0.25 * var(--u));
+    transform: translateX(-50%);
+    background: var(--teal);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: calc(0.18 * var(--u)) calc(0.55 * var(--u)) calc(0.18 * var(--u)) calc(0.22 * var(--u));
+    display: inline-flex;
+    align-items: center;
+    gap: calc(0.32 * var(--u));
+    white-space: nowrap;
+    font-size: calc(0.68 * var(--u));
+    font-weight: 600;
+    box-shadow: 0 calc(0.22 * var(--u)) calc(0.45 * var(--u)) rgba(0, 0, 0, 0.24);
+    border: calc(0.1 * var(--u)) solid rgba(255, 255, 255, 0.85);
+    transition: background 0.25s ease, transform 0.2s ease;
+    z-index: 3;
+  }
+  .pan-tag.used {
+    background: var(--coral);
+  }
+  .pan-tag .tag-ico {
+    width: calc(1.15 * var(--u));
+    height: calc(1.15 * var(--u));
+    border-radius: 50%;
+    background: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(0.72 * var(--u));
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .pan-tag .tag-price {
+    opacity: 0.92;
+    font-weight: 700;
+  }
+
+  /* Bottles */
+  .bottle-slot {
+    position: absolute;
+    width: calc(5.6 * var(--u));
+    height: calc(16 * var(--u));
+    top: calc(4.4 * var(--u));
+    z-index: 16;
+  }
+  .bottle-visual {
+    position: relative;
+    width: 100%;
+    height: calc(13.8 * var(--u));
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+  }
+  .bottle-slot:hover .bottle-visual {
+    transform: translateY(-6px) rotate(-3deg);
+  }
+  .bottle-slot.held-out .bottle-visual {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .bottle-tag {
+    position: absolute;
+    left: 50%;
+    bottom: calc(0.1 * var(--u));
+    transform: translateX(-50%);
+    background: var(--cream);
+    color: var(--ink);
+    border: calc(0.12 * var(--u)) solid var(--teal);
+    border-radius: 999px;
+    padding: calc(0.2 * var(--u)) calc(0.6 * var(--u));
+    white-space: nowrap;
+    font-size: calc(0.68 * var(--u));
+    font-weight: 700;
+    box-shadow: 0 calc(0.2 * var(--u)) calc(0.4 * var(--u)) rgba(0, 0, 0, 0.2);
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+  .bottle-tag.used {
+    background: var(--teal);
+    color: #ffffff;
+  }
+
+  /* Open Bento Box */
+  #bento-wrap {
+    position: absolute;
+    left: calc(27.5 * var(--u));
+    top: calc(22.4 * var(--u));
+    width: calc(42 * var(--u));
+    height: calc(28 * var(--u));
+    z-index: 10;
+  }
+  #bento-box-sprite {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Left Compartment Bowl */
+  #bowl-area {
+    position: absolute;
+    border-radius: 50%;
+    transition: filter 0.22s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #bowl-area.glow {
+    filter: drop-shadow(0 0 calc(1.1 * var(--u)) rgba(242, 118, 106, 0.95))
+            drop-shadow(0 0 calc(0.45 * var(--u)) rgba(255, 226, 220, 0.95));
+  }
+  #bowl-area.squash {
+    animation: bowlSquash 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes bowlSquash {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.07, 0.93); }
+    70% { transform: scale(0.97, 1.03); }
+    100% { transform: scale(1); }
+  }
+
+  .bowl-layer {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.38s ease;
+  }
+  #bowl-rice {
+    opacity: 0;
+  }
+  #bowl-rice.visible {
+    opacity: 1;
+  }
+
+  /* Toppings layer */
+  #toppings-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .topping-pile {
+    position: absolute;
+    width: 42%;
+    aspect-ratio: 1 / 1;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    transition: left 0.25s ease, top 0.25s ease;
+  }
+  .topping-pile .pile-inner {
+    width: 100%;
+    height: 100%;
+    animation: pileDrop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    transition: transform 0.18s ease;
+  }
+  .topping-pile:hover .pile-inner {
+    transform: scale(1.06);
+  }
+  @keyframes pileDrop {
+    0% {
+      transform: translateY(-40%) scale(1.25);
+      opacity: 0.4;
+    }
+    55% {
+      transform: translateY(4%) scale(1.08, 0.9);
+      opacity: 1;
+    }
+    80% {
+      transform: translateY(-2%) scale(0.97, 1.03);
+    }
+    100% {
+      transform: translateY(0) scale(1, 1);
+    }
+  }
+
+  /* Sauce Canvas & Garnish Canvas */
+  #sauce-canvas,
+  #garnish-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  #sauce-canvas { z-index: 25; }
+  #garnish-canvas { z-index: 28; }
+
+  /* Right Compartment */
+  #side-comp {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: calc(1 * var(--u));
+    transition: box-shadow 0.22s ease, background 0.22s ease;
+  }
+  #side-comp.glow {
+    background: rgba(242, 118, 106, 0.18);
+    box-shadow: inset 0 0 calc(1 * var(--u)) rgba(242, 118, 106, 0.75);
+  }
+
+  #menu-card {
+    width: 82%;
+    background: var(--cream);
+    border: calc(0.14 * var(--u)) dashed var(--coral);
+    border-radius: calc(0.8 * var(--u));
+    padding: calc(0.85 * var(--u)) calc(0.7 * var(--u));
+    text-align: center;
+    transform: rotate(-2deg);
+    box-shadow: 0 calc(0.3 * var(--u)) calc(0.7 * var(--u)) rgba(15, 59, 62, 0.16);
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
+    pointer-events: none;
+  }
+  #menu-card.away {
+    transform: rotate(22deg) scale(0.35) translateY(calc(-2 * var(--u)));
+    opacity: 0;
+  }
+  #menu-card .mc-title {
+    font-family: 'Caveat Brush', cursive;
+    font-size: calc(1.75 * var(--u));
+    line-height: 1;
+    color: var(--coral);
+    margin-bottom: calc(0.25 * var(--u));
+  }
+  #menu-card .mc-sub {
+    font-family: 'Caveat Brush', cursive;
+    font-size: calc(1.05 * var(--u));
+    line-height: 1.1;
+    color: var(--teal);
+  }
+
+  #placed-side {
+    position: absolute;
+    inset: 4%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    align-content: center;
+    gap: calc(0.35 * var(--u));
+    pointer-events: none;
+  }
+  .placed-side-item {
+    position: relative;
+    animation: sideBounce 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  .placed-side-qty {
+    position: absolute;
+    right: calc(0.15 * var(--u));
+    bottom: calc(0.15 * var(--u));
+    background: var(--coral);
+    color: #ffffff;
+    border: calc(0.1 * var(--u)) solid #ffffff;
+    border-radius: 999px;
+    padding: calc(0.05 * var(--u)) calc(0.36 * var(--u));
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: calc(0.66 * var(--u));
+    line-height: 1.2;
+    box-shadow: 0 calc(0.15 * var(--u)) calc(0.3 * var(--u)) rgba(0, 0, 0, 0.25);
+  }
+  @keyframes sideBounce {
+    0% { transform: scale(1.28) translateY(-22%); opacity: 0.4; }
+    60% { transform: scale(0.94, 1.06) translateY(3%); opacity: 1; }
+    100% { transform: scale(1) translateY(0); }
+  }
+
+  /* Sides & Drinks Shelf (Unified Geometry & Tags) */
+  .side-slot,
+  .drink-slot {
+    position: absolute;
+    width: calc(9.2 * var(--u));
+    height: calc(12.6 * var(--u));
+    z-index: 12;
+  }
+  .side-slot {
+    left: calc(76.8 * var(--u));
+  }
+  .drink-slot {
+    left: calc(89.6 * var(--u));
+  }
+
+  .side-visual,
+  .drink-visual {
+    position: relative;
+    width: 100%;
+    height: calc(9.4 * var(--u));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+  }
+  .drink-visual img {
+    height: calc(9.6 * var(--u));
+    width: auto;
+    max-width: none;
+    object-fit: contain;
+    filter: drop-shadow(0 calc(0.3 * var(--u)) calc(0.45 * var(--u)) rgba(0, 0, 0, 0.36));
+    pointer-events: none;
+  }
+
+  .side-slot:hover .side-visual,
+  .drink-slot:hover .drink-visual {
+    transform: translateY(-5px) scale(1.04);
+  }
+  .side-slot.in-box .side-visual,
+  .drink-slot.in-cart .drink-visual {
+    opacity: 0.85;
+  }
+
+  .side-tag,
+  .drink-tag {
+    position: absolute;
+    left: 50%;
+    bottom: calc(-0.35 * var(--u));
+    transform: translateX(-50%);
+    background: var(--teal);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: calc(0.18 * var(--u)) calc(0.48 * var(--u));
+    white-space: nowrap;
+    font-size: calc(0.62 * var(--u));
+    font-weight: 600;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: calc(0.28 * var(--u));
+    border: calc(0.1 * var(--u)) solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 calc(0.22 * var(--u)) calc(0.45 * var(--u)) rgba(0, 0, 0, 0.22);
+    transition: background 0.25s ease;
+    z-index: 3;
+  }
+  .side-slot.in-box .side-tag,
+  .drink-slot.in-cart .drink-tag {
+    background: var(--coral);
+  }
+
+  .side-qty-controls,
+  .drink-qty-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(0.16 * var(--u));
+    margin-left: calc(0.08 * var(--u));
+  }
+  .side-qty-btn,
+  .drink-qty-btn {
+    width: calc(1.12 * var(--u));
+    height: calc(1.12 * var(--u));
+    border-radius: 50%;
+    border: calc(0.09 * var(--u)) solid rgba(255, 255, 255, 0.9);
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: calc(0.74 * var(--u));
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .side-qty-btn:hover,
+  .drink-qty-btn:hover {
+    transform: scale(1.12);
+    background: #ffffff;
+  }
+  .side-qty-val,
+  .drink-qty-val {
+    min-width: calc(0.78 * var(--u));
+    text-align: center;
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: calc(0.66 * var(--u));
+    color: #ffffff;
+  }
+
+  /* Bottom Bar */
+  #bottom-bar {
+    position: absolute;
+    left: 50%;
+    top: calc(51.2 * var(--u));
+    transform: translateX(-50%);
+    background: var(--cream);
+    border: calc(0.16 * var(--u)) solid var(--teal);
+    border-radius: 999px;
+    padding: calc(0.42 * var(--u)) calc(0.65 * var(--u)) calc(0.42 * var(--u)) calc(0.9 * var(--u));
+    display: flex;
+    align-items: center;
+    gap: calc(0.85 * var(--u));
+    box-shadow: 0 calc(0.55 * var(--u)) calc(1.3 * var(--u)) rgba(15, 59, 62, 0.26);
+    z-index: 30;
+    white-space: nowrap;
+  }
+  body.open #bottom-bar {
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  #bottom-bar.b-el {
+    transform: translateX(-50%) translateY(30px) scale(0.8);
+  }
+
+  .steps-row {
+    display: flex;
+    align-items: center;
+    gap: calc(0.4 * var(--u));
+  }
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(0.35 * var(--u));
+    padding: calc(0.28 * var(--u)) calc(0.62 * var(--u));
+    border-radius: 999px;
+    font-size: calc(0.76 * var(--u));
+    font-weight: 600;
+    color: var(--ink);
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+  .step-pill.current {
+    background: var(--teal-l);
+    color: var(--teal-d);
+  }
+  .step-num {
+    width: calc(1.22 * var(--u));
+    height: calc(1.22 * var(--u));
+    border-radius: 50%;
+    border: calc(0.13 * var(--u)) solid var(--teal);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(0.7 * var(--u));
+    font-weight: 700;
+    color: var(--teal);
+    background: #ffffff;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+  .step-pill.done .step-num {
+    background: var(--teal);
+    color: #ffffff;
+  }
+
+  .bar-divider {
+    width: calc(0.1 * var(--u));
+    height: calc(1.7 * var(--u));
+    background: rgba(13, 106, 110, 0.22);
+  }
+
+  #bar-total {
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: calc(1.08 * var(--u));
+    color: var(--teal-d);
+    min-width: calc(4.2 * var(--u));
+    text-align: right;
+  }
+
+  #top-off-btn {
+    background: var(--coral);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: calc(0.46 * var(--u)) calc(1.05 * var(--u));
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: calc(0.84 * var(--u));
+    box-shadow: 0 calc(0.25 * var(--u)) calc(0.55 * var(--u)) rgba(224, 93, 80, 0.38);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, opacity 0.2s ease;
+  }
+  #top-off-btn:disabled {
+    opacity: 0.42;
+    box-shadow: none;
+  }
+  #top-off-btn:not(:disabled):hover {
+    background: var(--coral-d);
+    transform: translateY(-2px) scale(1.04);
+  }
+
+  #undo-btn {
+    background: transparent;
+    border: none;
+    color: var(--teal-d);
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: calc(0.8 * var(--u));
+    text-decoration: underline;
+    text-underline-offset: calc(0.16 * var(--u));
+    padding: calc(0.25 * var(--u)) calc(0.35 * var(--u));
+  }
+  #undo-btn:disabled {
+    opacity: 0.38;
+  }
+
+  /* Toast */
+  #toast {
+    position: absolute;
+    left: 50%;
+    top: calc(47.6 * var(--u));
+    transform: translateX(-50%) translateY(calc(0.8 * var(--u))) scale(0.86);
+    background: var(--teal);
+    color: #ffffff;
+    border: calc(0.13 * var(--u)) solid #ffffff;
+    border-radius: 999px;
+    padding: calc(0.38 * var(--u)) calc(1.15 * var(--u));
+    font-size: calc(0.84 * var(--u));
+    font-weight: 600;
+    box-shadow: 0 calc(0.35 * var(--u)) calc(0.9 * var(--u)) rgba(10, 81, 85, 0.32);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 35;
+    transition: opacity 0.22s ease, transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+
+  /* Receipt */
+  #receipt-wrap {
+    position: absolute;
+    left: calc(3.2 * var(--u));
+    top: calc(10.5 * var(--u));
+    width: calc(21.5 * var(--u));
+    z-index: 32;
+    transform: translateX(calc(-28 * var(--u))) rotate(-1.2deg);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    filter: drop-shadow(0 calc(0.9 * var(--u)) calc(1.6 * var(--u)) rgba(15, 59, 62, 0.34));
+  }
+  #receipt-wrap.open {
+    transform: translateX(0) rotate(-1.2deg);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #receipt-paper {
+    background: var(--cream);
+    padding: calc(1.35 * var(--u)) calc(1.35 * var(--u)) calc(2.1 * var(--u));
+    font-family: 'Courier Prime', monospace;
+    color: var(--ink);
+    -webkit-mask-image:
+      linear-gradient(#000, #000),
+      radial-gradient(circle at 50% 0, transparent 52%, #000 55%);
+    -webkit-mask-size: 100% calc(100% - 0.65 * var(--u)), calc(1.3 * var(--u)) calc(0.7 * var(--u));
+    -webkit-mask-position: top left, bottom left;
+    -webkit-mask-repeat: no-repeat, repeat-x;
+    mask-image:
+      linear-gradient(#000, #000),
+      radial-gradient(circle at 50% 0, transparent 52%, #000 55%);
+    mask-size: 100% calc(100% - 0.65 * var(--u)), calc(1.3 * var(--u)) calc(0.7 * var(--u));
+    mask-position: top left, bottom left;
+    mask-repeat: no-repeat, repeat-x;
+  }
+  .rc-title {
+    font-family: 'Lilita One', cursive;
+    color: var(--teal);
+    font-size: calc(1.85 * var(--u));
+    text-align: center;
+    line-height: 1;
+    letter-spacing: 0.03em;
+  }
+  .rc-sub {
+    text-align: center;
+    font-size: calc(0.72 * var(--u));
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    margin-top: calc(0.25 * var(--u));
+    color: var(--coral-d);
+  }
+  .rc-dash {
+    border: none;
+    border-top: calc(0.11 * var(--u)) dashed rgba(15, 59, 62, 0.35);
+    margin: calc(0.7 * var(--u)) 0;
+  }
+  #rc-lines {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.32 * var(--u));
+    min-height: calc(5.5 * var(--u));
+    font-size: calc(0.8 * var(--u));
+  }
+  .rc-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    opacity: 0;
+    transform: translateY(4px);
+    animation: linePrint 0.24s ease forwards;
+  }
+  @keyframes linePrint {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .rc-line .free {
+    color: var(--teal);
+    font-weight: 700;
+  }
+  .rc-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-weight: 700;
+    font-size: calc(1.05 * var(--u));
+    color: var(--ink);
+  }
+  .rc-modes {
+    display: flex;
+    gap: calc(0.75 * var(--u));
+    margin: calc(0.75 * var(--u)) 0;
+    font-family: 'Fredoka', sans-serif;
+    font-size: calc(0.78 * var(--u));
+    font-weight: 600;
+  }
+  .rc-mode-opt {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(0.3 * var(--u));
+    padding: calc(0.36 * var(--u)) calc(0.4 * var(--u));
+    border-radius: calc(0.55 * var(--u));
+    border: calc(0.12 * var(--u)) solid var(--teal);
+    background: #ffffff;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .rc-mode-opt input {
+    accent-color: var(--teal);
+    margin: 0;
+  }
+  .rc-mode-opt.active {
+    background: var(--teal-l);
+  }
+
+  #checkout-open-btn {
+    width: 100%;
+    background: var(--teal);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: calc(0.62 * var(--u)) calc(1 * var(--u));
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: calc(0.95 * var(--u));
+    box-shadow: 0 calc(0.28 * var(--u)) calc(0.6 * var(--u)) rgba(10, 81, 85, 0.3);
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  #checkout-open-btn:hover {
+    background: var(--teal-d);
+    transform: translateY(-2px);
+  }
+  #back-build-btn {
+    display: block;
+    width: 100%;
+    margin-top: calc(0.5 * var(--u));
+    background: transparent;
+    border: none;
+    color: var(--teal-d);
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: calc(0.78 * var(--u));
+    text-align: center;
+  }
+
+  /* Checkout Modal */
+  #checkout-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 59, 62, 0.28);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+  #checkout-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #checkout-card {
+    width: calc(27 * var(--u));
+    background: var(--coral-l);
+    border: calc(0.22 * var(--u)) solid #ffffff;
+    border-radius: calc(1.5 * var(--u));
+    padding: calc(1.8 * var(--u)) calc(2 * var(--u));
+    box-shadow: 0 calc(1.2 * var(--u)) calc(2.8 * var(--u)) rgba(15, 59, 62, 0.34);
+    transform: rotate(-1deg) scale(0.84) translateY(calc(1.5 * var(--u)));
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #checkout-overlay.open #checkout-card {
+    transform: rotate(-1deg) scale(1) translateY(0);
+  }
+  #checkout-card h2 {
+    margin: 0 0 calc(1.1 * var(--u));
+    font-family: 'Lilita One', cursive;
+    font-size: calc(2.35 * var(--u));
+    line-height: 0.98;
+    color: var(--teal);
+  }
+
+  .co-field {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.28 * var(--u));
+    margin-bottom: calc(0.85 * var(--u));
+  }
+  .co-field label {
+    font-size: calc(0.82 * var(--u));
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .co-field input,
+  .co-field select {
+    background: var(--cream);
+    border: calc(0.14 * var(--u)) solid var(--teal);
+    border-radius: calc(0.65 * var(--u));
+    padding: calc(0.55 * var(--u)) calc(0.75 * var(--u));
+    font-family: 'Fredoka', sans-serif;
+    font-size: calc(0.9 * var(--u));
+    font-weight: 500;
+    color: var(--ink);
+    outline: none;
+  }
+  .co-field input:focus,
+  .co-field select:focus {
+    border-color: var(--coral-d);
+  }
+
+  .co-total-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 248, 240, 0.78);
+    border-radius: calc(0.7 * var(--u));
+    padding: calc(0.6 * var(--u)) calc(0.85 * var(--u));
+    margin: calc(0.95 * var(--u)) 0 calc(1.1 * var(--u));
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: calc(1.05 * var(--u));
+  }
+
+  #place-order-btn {
+    width: 100%;
+    background: var(--teal);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: calc(0.78 * var(--u)) calc(1.2 * var(--u));
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: calc(1.05 * var(--u));
+    box-shadow: 0 calc(0.35 * var(--u)) calc(0.8 * var(--u)) rgba(10, 81, 85, 0.32);
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  #place-order-btn:hover {
+    background: var(--teal-d);
+    transform: translateY(-2px);
+  }
+
+  #co-confirm {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: calc(0.8 * var(--u)) 0;
+  }
+  #co-confirm.show {
+    display: flex;
+  }
+  #co-form.hide {
+    display: none;
+  }
+  .tick-circle {
+    width: calc(4.8 * var(--u));
+    height: calc(4.8 * var(--u));
+    border-radius: 50%;
+    background: var(--teal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: calc(0.9 * var(--u));
+    box-shadow: 0 calc(0.4 * var(--u)) calc(0.9 * var(--u)) rgba(13, 106, 110, 0.35);
+    animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.4); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .tick-path {
+    stroke: #ffffff;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    animation: drawTick 0.48s 0.18s ease forwards;
+  }
+  @keyframes drawTick {
+    to { stroke-dashoffset: 0; }
+  }
+  .order-num {
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: calc(1.25 * var(--u));
+    color: var(--teal-d);
+    margin-bottom: calc(0.35 * var(--u));
+  }
+  .order-msg {
+    font-size: calc(0.92 * var(--u));
+    font-weight: 500;
+    margin-bottom: calc(1.25 * var(--u));
+  }
+  #build-another-btn {
+    background: var(--coral);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: calc(0.7 * var(--u)) calc(1.5 * var(--u));
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: calc(0.95 * var(--u));
+    box-shadow: 0 calc(0.3 * var(--u)) calc(0.7 * var(--u)) rgba(224, 93, 80, 0.34);
+  }
+
+  /* Held Item */
+  #held {
+    position: fixed;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    z-index: 95;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.42));
+    display: none;
+  }
+  #held-inner {
+    transform-origin: center center;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Flying Return Animation */
+  .flying-sprite {
+    position: fixed;
+    pointer-events: none;
+    z-index: 90;
+    transition: left 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+                top 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+                transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+                opacity 0.34s ease;
+  }
+
+  /* Glove Cursor */
+  #glove {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 58px;
+    height: 62px;
+    pointer-events: none;
+    z-index: 100;
+    transform: translate(-18px, -8px);
+    filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.32));
+  }
+  #glove .g-state {
+    display: none;
+  }
+  #glove[data-state="open"] .g-open { display: block; }
+  #glove[data-state="point"] .g-point { display: block; }
+  #glove[data-state="grab"] .g-grab { display: block; }
+
+  /* Sprite base */
+  .sprite-el {
+    position: relative;
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.35));
+  }
+</style>
+</head>
+<body>
+
+<div id="counter"></div>
+
+<header id="band">
+  <nav class="nav-links">
+    <a href="#menu" class="nav-link" data-nav="Menu">Menu</a>
+    <a href="#build" class="nav-link active" data-nav="Crea la tua poke bowl">Crea la tua poke bowl</a>
+    <a href="#bowls" class="nav-link" data-nav="Poke bowl">Poke bowl</a>
+    <a href="#sides" class="nav-link" data-nav="Contorni">Contorni</a>
+    <a href="#drinks" class="nav-link" data-nav="Bevande">Bevande</a>
+    <a href="#help" class="nav-link" data-nav="Aiuto">Aiuto</a>
+  </nav>
+  <button id="how-btn" type="button" aria-expanded="false">
+    <span>Come funziona</span>
+    <span class="q-ring">?</span>
+  </button>
+</header>
+
+<div id="how-popover" role="dialog" aria-label="Come funziona">
+  <h4>Come funziona</h4>
+  <ol>
+    <li>Scegli il riso e poi aggiungi gli ingredienti.</li>
+    <li>Prendi una salsa e versala sulla bowl.</li>
+    <li>Aggiungi un contorno o una bevanda, completa la bowl e vai al pagamento.</li>
+  </ol>
+</div>
+
+<main id="scene">
+  <!-- Logo -->
+  <div id="logo-wrap">
+    <div class="logo-stack">
+      <span class="logo-poke">POKE</span>
+      <span class="logo-ria">RIA</span>
+    </div>
+    <div class="logo-tagline">Bowl fresche.<br>Giornate migliori.</div>
+  </div>
+
+  <!-- Stickers -->
+  <div id="sticker-tr" class="sticker b-el">Ancora meglio insieme.</div>
+  <div id="sticker-bl" class="sticker b-el">Creala come piace a te!</div>
+  <div id="sticker-br" class="sticker b-el">Poke Ria!</div>
+
+  <!-- Intro -->
+  <div id="intro-copy">
+    <h1>Le cose buone arrivano in una bowl.</h1>
+    <p>Un po’ di riso, tanta freschezza. Crea la tua bowl, aggiungi la salsa e scegli un contorno.</p>
+  </div>
+  <div id="intro-box" role="button" tabindex="0" aria-label="Apri la box di Poke Ria"></div>
+  <button id="open-btn" type="button">Apri e crea qualcosa di fresco ↗</button>
+
+  <!-- Builder Elements -->
+  <div id="pans-layer"></div>
+  <div id="bottles-layer"></div>
+
+  <div id="bento-wrap" class="b-el">
+    <div id="bento-box-sprite">
+      <div id="bowl-area">
+        <div id="bowl-empty" class="bowl-layer"></div>
+        <div id="bowl-rice" class="bowl-layer"></div>
+        <div id="toppings-layer"></div>
+        <canvas id="sauce-canvas"></canvas>
+        <canvas id="garnish-canvas"></canvas>
+      </div>
+      <div id="side-comp">
+        <div id="menu-card">
+          <div class="mc-title">Poke bowl</div>
+          <div class="mc-sub">Ingredienti freschi · Tanto gusto</div>
+        </div>
+        <div id="placed-side"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sides-layer"></div>
+  <div id="drinks-layer"></div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Bottom Step & Action Bar -->
+  <div id="bottom-bar" class="b-el">
+    <div class="steps-row">
+      <div class="step-pill current" data-step="1"><span class="step-num">1</span>Scegli la base</div>
+      <div class="step-pill" data-step="2"><span class="step-num">2</span>Aggiungi le proteine</div>
+      <div class="step-pill" data-step="3"><span class="step-num">3</span>Scegli gli ingredienti</div>
+      <div class="step-pill" data-step="4"><span class="step-num">4</span>Scegli la salsa</div>
+    </div>
+    <div class="bar-divider"></div>
+    <div id="bar-total">€0.00</div>
+    <button id="top-off-btn" type="button" disabled>Completa la bowl ↗</button>
+    <button id="undo-btn" type="button" disabled>↺ Annulla</button>
+  </div>
+
+  <!-- Receipt -->
+  <aside id="receipt-wrap" aria-label="Riepilogo ordine">
+    <div id="receipt-paper">
+      <div class="rc-title">POKE RIA</div>
+      <div class="rc-sub">UNA BOWL DAVVERO SPECIALE</div>
+      <hr class="rc-dash">
+      <div id="rc-lines"></div>
+      <hr class="rc-dash">
+      <div class="rc-total-row">
+        <span>TOTALE</span>
+        <span id="rc-total">€0.00</span>
+      </div>
+      <div class="rc-modes">
+        <label class="rc-mode-opt active" id="mode-pickup-lbl">
+          <input type="radio" name="fulfillment" value="pickup" checked>
+          <span>Ritiro</span>
+        </label>
+        <label class="rc-mode-opt" id="mode-delivery-lbl">
+          <input type="radio" name="fulfillment" value="delivery">
+          <span>Consegna +€4</span>
+        </label>
+      </div>
+      <button id="checkout-open-btn" type="button">Vai al pagamento ↗</button>
+      <button id="back-build-btn" type="button">← Torna alla creazione</button>
+    </div>
+  </aside>
+</main>
+
+<!-- Checkout Modal -->
+<div id="checkout-overlay" role="dialog" aria-modal="true" aria-label="Pagamento">
+  <div id="checkout-card">
+    <form id="co-form">
+      <h2>Cibo buono.<br>In arrivo da te.</h2>
+      <div class="co-field">
+        <label for="co-name">Il tuo nome</label>
+        <input id="co-name" type="text" placeholder="Mario Rossi" required>
+      </div>
+      <div class="co-field">
+        <label for="co-phone">Telefono</label>
+        <input id="co-phone" type="tel" placeholder="(555) 234-8910" required>
+      </div>
+      <div class="co-field">
+        <label id="co-loc-label" for="co-loc">Ritira presso</label>
+        <select id="co-loc"></select>
+      </div>
+      <div class="co-total-bar">
+        <span>TOTALE ORDINE</span>
+        <span id="co-total-val">€0.00</span>
+      </div>
+      <button id="place-order-btn" type="submit">Conferma l’ordine ↗</button>
+    </form>
+
+    <div id="co-confirm">
+      <div class="tick-circle">
+        <svg width="36" height="36" viewBox="0 0 36 36">
+          <path class="tick-path" d="M8 18.5 L15 25.5 L28 11.5" />
+        </svg>
+      </div>
+      <div class="order-num">Ordine n. PP-2481</div>
+      <div class="order-msg">Stiamo preparando la tua fresca poke bowl di Poke Ria.</div>
+      <button id="build-another-btn" type="button">Crea un’altra bowl</button>
+    </div>
+  </div>
+</div>
+
+<!-- Held Item Following Glove -->
+<div id="held"><div id="held-inner"></div></div>
+
+<!-- Coral Rubber Glove Cursor -->
+<svg id="glove" data-state="open" viewBox="0 0 58 62" aria-hidden="true">
+  <g class="g-state g-open">
+    <path d="M16 32 L11 24 C9.5 21.5 12.5 19.2 14.5 21.5 L19 27
+             L19 11 C19 8.2 23 8.2 23 11 L23 23
+             L25 8.5 C25 5.6 29 5.6 29 8.5 L29 22.5
+             L31 10 C31 7.2 35 7.2 35 10 L35 23.5
+             L37 14 C37 11.4 40.8 11.4 40.8 14 L40.8 31
+             C40.8 40 35.5 46 28.5 46 L24 46 C18.5 46 16 40.5 16 32 Z"
+          fill="#f2766a" stroke="#a8392f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M18.5 45.5 L37.5 45.5 L39 54 C39.3 56 37.8 57.5 35.8 57.5 L20.2 57.5 C18.2 57.5 16.7 56 17 54 Z"
+          fill="#f2766a" stroke="#a8392f" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M20 49.5 L36 49.5" stroke="#a8392f" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+  </g>
+  <g class="g-state g-point">
+    <path d="M15 33 L11 26 C9.5 23.6 12.6 21.4 14.5 23.6 L19 28.5
+             L19 9.5 C19 6.5 23.4 6.5 23.4 9.5 L23.4 25
+             C24.5 23.5 28.5 23.5 29.2 25.5
+             C30.4 24.2 34.2 24.4 34.8 26.5
+             C36.2 25.5 39.8 26 39.8 28.5 L39.8 33
+             C39.8 41 35 46 28.2 46 L23.8 46 C18.5 46 15 41 15 33 Z"
+          fill="#f2766a" stroke="#a8392f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M23.5 26.5 L23.5 32 M29.2 26.5 L29.2 32 M34.8 27.5 L34.8 32.5"
+          stroke="#a8392f" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M18.5 45.5 L37.5 45.5 L39 54 C39.3 56 37.8 57.5 35.8 57.5 L20.2 57.5 C18.2 57.5 16.7 56 17 54 Z"
+          fill="#f2766a" stroke="#a8392f" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M20 49.5 L36 49.5" stroke="#a8392f" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+  </g>
+  <g class="g-state g-grab">
+    <path d="M16 26 C16 21.5 20.5 20.5 21.8 23.2
+             C22.8 20.2 27.5 20.2 28.2 23.2
+             C29.2 20.5 33.8 20.5 34.5 23.5
+             C35.8 21.4 40.2 22.2 40.2 25.5 L40.2 34
+             C40.2 41.2 35.2 46 28.2 46 L23.8 46 C18.2 46 15.5 41.2 15.5 34.5
+             C13.2 33 13 29 16 27.5 Z"
+          fill="#f2766a" stroke="#a8392f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M21.8 23.5 L21.8 31 M28.2 23.5 L28.2 31 M34.5 24 L34.5 31
+             M16.2 31.5 C20 33.2 25 32.8 27.5 30.5"
+          stroke="#a8392f" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M18.5 45.5 L37.5 45.5 L39 54 C39.3 56 37.8 57.5 35.8 57.5 L20.2 57.5 C18.2 57.5 16.7 56 17 54 Z"
+          fill="#f2766a" stroke="#a8392f" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M20 49.5 L36 49.5" stroke="#a8392f" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+  </g>
+</svg>
+
+<script>
+(() => {
+  const SHEETS = {
+    bg:  'assets/hf_20261114_042539_bee90308-05ef-4b87-a91f-6b86c7e02f94.png',
+    tr:  'assets/hf_20261114_042539_ad6880ac-f262-4716-90ed-24c287232feb.png',
+    pl:  'assets/hf_20261114_042538_7987a8aa-885b-4db2-a664-50e7ee9fb13f.png',
+    bw:  'assets/hf_20261114_042538_efc215bc-128e-481e-a1e2-3d026dd6ab81.webp',
+    bt:  'assets/hf_20261114_042538_a703fa03-9bb4-49d9-be23-1bde093c65c4.webp',
+    sd:  'assets/hf_20261114_042538_c8c2be5c-8263-42df-b8b8-08a5f89d3532.webp',
+    bxo: 'assets/hf_20261114_042538_bdab28e0-83c2-48fc-8f65-12d376fddcaf.webp',
+    bxc: 'assets/hf_20261114_042539_7e258e75-50d8-422c-8395-8506fa6fa210.webp'
+  };
+
+  document.getElementById('counter').style.backgroundImage = `url("${SHEETS.bg}")`;
+
+  const BOXES = {
+    pan: {
+      salmon:   [51, 149, 511, 638],
+      tuna:     [542, 146, 1009, 632],
+      avocado:  [1043, 150, 1535, 629],
+      edamame:  [1536, 149, 1998, 631],
+      cucumber: [33, 687, 508, 1203],
+      mango:    [535, 689, 1009, 1201],
+      seaweed:  [1044, 687, 1519, 1198],
+      rice:     [1539, 687, 2020, 1204]
+    },
+    pile: {
+      salmon:   [48, 185, 490, 647],
+      tuna:     [564, 187, 1006, 641],
+      avocado:  [1075, 197, 1501, 656],
+      edamame:  [1548, 193, 1982, 646],
+      cucumber: [45, 740, 497, 1214],
+      mango:    [557, 744, 992, 1214],
+      seaweed:  [1057, 740, 1501, 1217],
+      rice:     [1569, 742, 2000, 1207]
+    },
+    bottle: {
+      shoyu:      [302, 104, 691, 1222],
+      spicy_mayo: [826, 102, 1222, 1221],
+      ponzu:      [1354, 107, 1746, 1218]
+    },
+    side: {
+      miso:     [26, 323, 619, 1033],
+      gyoza:    [628, 447, 1458, 1037],
+      crackers: [1457, 304, 2036, 1048]
+    },
+    bowl_empty: [168, 245, 930, 1140],
+    bowl_rice:  [1110, 247, 1866, 1143],
+    open_box:   [259, 141, 1879, 1216],
+    closed_box: [247, 136, 1901, 1261]
+  };
+
+  const INGREDIENTS = [
+    { id: 'rice',     name: 'Riso per sushi',      price: 8.00, icon: '🍚', kind: 'base' },
+    { id: 'salmon',   name: 'Salmone',           price: 3.00, icon: '🍣', kind: 'protein' },
+    { id: 'tuna',     name: 'Tonno',             price: 3.00, icon: '🐟', kind: 'protein' },
+    { id: 'avocado',  name: 'Avocado',           price: 1.00, icon: '🥑', kind: 'topping' },
+    { id: 'edamame',  name: 'Edamame',           price: 0.75, icon: '🫛', kind: 'topping' },
+    { id: 'cucumber', name: 'Cetriolo',          price: 0.75, icon: '🥒', kind: 'topping' },
+    { id: 'mango',    name: 'Mango',             price: 1.00, icon: '🥭', kind: 'topping' },
+    { id: 'seaweed',  name: 'Insalata di alghe', price: 0.75, icon: '🌿', kind: 'topping' }
+  ];
+
+  const SAUCES = [
+    { id: 'shoyu',      name: 'Shoyu',             x: 31, color: '#3a1c0e', dark: '#1c0b04', hi: '#73452d' },
+    { id: 'spicy_mayo', name: 'Maionese piccante', x: 38, color: '#ee8a3a', dark: '#a95113', hi: '#ffc48a' },
+    { id: 'ponzu',      name: 'Ponzu',             x: 45, color: '#e9dcae', dark: '#9e8f5c', hi: '#fffbe6' }
+  ];
+
+  const SIDES = [
+    { id: 'miso',     name: 'Zuppa di miso',    price: 2.50, top: 8.2 },
+    { id: 'gyoza',    name: 'Gyoza',            price: 4.00, top: 21.8 },
+    { id: 'crackers', name: 'Chips di gambero', price: 3.50, top: 35.4 }
+  ];
+
+  const DRINKS = [
+    {
+      id: 'arizona_honey',
+      name: 'Tè Verde Miele',
+      price: 3.00,
+      top: 8.2,
+      src: 'assets/arizona-green-tea-with-honey-500ml-te-verde-con-miele.png'
+    },
+    {
+      id: 'arizona_pomegranate',
+      name: 'Tè Verde Melograno',
+      price: 3.00,
+      top: 21.8,
+      src: 'assets/arizona-green-tea-pomegranate-500ml-te-verde-al-melograno.png'
+    },
+    {
+      id: 'arizona_peach',
+      name: 'Tè Verde Pesca',
+      price: 3.00,
+      top: 35.4,
+      src: 'assets/arizona-green-tea-honey-peach-500ml-te-verde-miele-e-pesca.png'
+    }
+  ];
+
+  function createSprite(sheetUrl, box, containerW, containerH) {
+    const [x0, y0, x1, y1] = box;
+    const bw = x1 - x0;
+    const bh = y1 - y0;
+    const k = Math.min(containerW / bw, containerH / bh);
+    const w = bw * k;
+    const h = bh * k;
+    const ml = (containerW - w) / 2;
+    const mt = (containerH - h) / 2;
+
+    const el = document.createElement('div');
+    el.className = 'sprite-el';
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    el.style.marginLeft = ml + 'px';
+    el.style.marginTop = mt + 'px';
+    el.style.backgroundImage = `url("${sheetUrl}")`;
+    el.style.backgroundSize = `${2048 * k}px ${1360 * k}px`;
+    el.style.backgroundPosition = `${-x0 * k}px ${-y0 * k}px`;
+    return el;
+  }
+
+  function formatMoney(v) {
+    return '€' + Math.max(0, v).toFixed(2);
+  }
+
+  /* State */
+  let state = {
+    hasRice: false,
+    piles: [],
+    sauceStrokes: [],
+    sides: {},
+    drinks: {},
+    topped: false,
+    receiptOpen: false
+  };
+  let undoStack = [];
+  let pileUidCounter = 1;
+  let displayedTotal = 0;
+  let totalAnimId = null;
+  let toastTimer = null;
+
+  function normalizeQtyMap(rawMap, catalog) {
+    const out = {};
+    if (!rawMap || typeof rawMap !== 'object') return out;
+    for (const item of catalog) {
+      const q = Math.max(0, Math.floor(Number(rawMap[item.id]) || 0));
+      if (q > 0) out[item.id] = q;
+    }
+    return out;
+  }
+
+  function cloneState(s) {
+    return {
+      hasRice: Boolean(s.hasRice),
+      piles: (s.piles || []).map(p => ({ ...p })),
+      sauceStrokes: (s.sauceStrokes || []).map(st => ({
+        id: st.id,
+        points: (st.points || []).map(pt => ({ ...pt }))
+      })),
+      sides: normalizeQtyMap(s.sides, SIDES),
+      drinks: normalizeQtyMap(s.drinks, DRINKS),
+      topped: Boolean(s.topped),
+      receiptOpen: Boolean(s.receiptOpen)
+    };
+  }
+
+  function pushUndo() {
+    undoStack.push(cloneState(state));
+    if (undoStack.length > 40) undoStack.shift();
+    document.getElementById('undo-btn').disabled = undoStack.length === 0;
+  }
+
+  function computeTotal(includeDelivery = false) {
+    let sum = 0;
+    if (state.hasRice) sum += 8.00;
+    for (const p of state.piles) {
+      const ing = INGREDIENTS.find(i => i.id === p.id);
+      if (ing) sum += ing.price;
+    }
+    for (const sd of SIDES) {
+      const qty = Math.max(0, Math.floor(Number(state.sides[sd.id]) || 0));
+      if (qty > 0) sum += sd.price * qty;
+    }
+    for (const dr of DRINKS) {
+      const qty = Math.max(0, Math.floor(Number(state.drinks[dr.id]) || 0));
+      if (qty > 0) sum += dr.price * qty;
+    }
+    if (includeDelivery) sum += 4.00;
+    return Math.max(0, Number(sum.toFixed(2)));
+  }
+
+  function animateValue(el, from, to, duration = 450) {
+    const start = performance.now();
+    const safeFrom = Math.max(0, from);
+    const safeTo = Math.max(0, to);
+    function step(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const val = safeFrom + (safeTo - safeFrom) * ease;
+      el.textContent = formatMoney(val);
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        el.textContent = formatMoney(safeTo);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function updateTotalDisplay() {
+    const next = computeTotal(false);
+    const barTotalEl = document.getElementById('bar-total');
+    if (totalAnimId) cancelAnimationFrame(totalAnimId);
+    const from = Math.max(0, displayedTotal);
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - start) / 450);
+      const ease = 1 - Math.pow(1 - t, 3);
+      displayedTotal = from + (next - from) * ease;
+      barTotalEl.textContent = formatMoney(displayedTotal);
+      if (t < 1) {
+        totalAnimId = requestAnimationFrame(step);
+      } else {
+        displayedTotal = next;
+        barTotalEl.textContent = formatMoney(next);
+      }
+    }
+    totalAnimId = requestAnimationFrame(step);
+
+    if (state.receiptOpen) {
+      const curRc = parseFloat(document.getElementById('rc-total').textContent.replace(/[^0-9.]/g, '')) || 0;
+      updateReceiptTotal(curRc);
+    }
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+  }
+
+  function setSideQty(sideId, nextQty, silentToast = false) {
+    const sd = SIDES.find(s => s.id === sideId);
+    if (!sd) return;
+    const prevQty = Math.max(0, Math.floor(Number(state.sides[sideId]) || 0));
+    const clamped = Math.max(0, Math.floor(Number(nextQty) || 0));
+    if (prevQty === clamped) return;
+
+    pushUndo();
+    if (clamped <= 0) {
+      delete state.sides[sideId];
+      renderAllState();
+      if (!silentToast) showToast(`${sd.name} rimosso.`);
+    } else {
+      state.sides[sideId] = clamped;
+      renderAllState();
+      if (!silentToast) showToast(`${sd.name} ×${clamped} aggiunto al contorno.`);
+    }
+  }
+
+  function stepSideQty(sideId, delta) {
+    const cur = Math.max(0, Math.floor(Number(state.sides[sideId]) || 0));
+    setSideQty(sideId, cur + delta);
+  }
+
+  function setDrinkQty(drinkId, nextQty, silentToast = false) {
+    const dr = DRINKS.find(d => d.id === drinkId);
+    if (!dr) return;
+    const prevQty = Math.max(0, Math.floor(Number(state.drinks[drinkId]) || 0));
+    const clamped = Math.max(0, Math.floor(Number(nextQty) || 0));
+    if (prevQty === clamped) return;
+
+    pushUndo();
+    if (clamped <= 0) {
+      delete state.drinks[drinkId];
+      renderAllState();
+      if (!silentToast) showToast(`${dr.name} rimossa dal carrello.`);
+    } else {
+      state.drinks[drinkId] = clamped;
+      renderAllState();
+      if (!silentToast) showToast(`${dr.name} ×${clamped} aggiunta al carrello.`);
+    }
+  }
+
+  function stepDrinkQty(drinkId, delta) {
+    const cur = Math.max(0, Math.floor(Number(state.drinks[drinkId]) || 0));
+    setDrinkQty(drinkId, cur + delta);
+  }
+
+  function removeSauceById(sauceId) {
+    const sc = SAUCES.find(s => s.id === sauceId);
+    if (!sc) return false;
+    const hadAny = state.sauceStrokes.some(st => st.id === sauceId);
+    if (!hadAny) return false;
+
+    pushUndo();
+    state.sauceStrokes = state.sauceStrokes.filter(st => st.id !== sauceId);
+    renderAllState();
+    showToast(`${sc.name} rimossa.`);
+    return true;
+  }
+
+  /* Layout & Responsive Sprite Rendering */
+  function getU() {
+    return Math.min(window.innerWidth, window.innerHeight * (16 / 9)) / 100;
+  }
+
+  const pansLayer = document.getElementById('pans-layer');
+  const bottlesLayer = document.getElementById('bottles-layer');
+  const sidesLayer = document.getElementById('sides-layer');
+  const drinksLayer = document.getElementById('drinks-layer');
+  const introBoxEl = document.getElementById('intro-box');
+  const bentoBoxEl = document.getElementById('bento-box-sprite');
+  const bowlAreaEl = document.getElementById('bowl-area');
+  const bowlEmptyEl = document.getElementById('bowl-empty');
+  const bowlRiceEl = document.getElementById('bowl-rice');
+  const toppingsLayer = document.getElementById('toppings-layer');
+  const sauceCanvas = document.getElementById('sauce-canvas');
+  const garnishCanvas = document.getElementById('garnish-canvas');
+  const sideCompEl = document.getElementById('side-comp');
+  const placedSideEl = document.getElementById('placed-side');
+
+  function buildStaticDOM() {
+    let staggerIdx = 0;
+    const nextStagger = () => `${(staggerIdx++) * 50}ms`;
+
+    pansLayer.innerHTML = '';
+    const colX = [2.4, 12.4];
+    const rowY = [11.8, 21.4, 31, 40.6];
+    INGREDIENTS.forEach((ing, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const slot = document.createElement('div');
+      slot.className = 'pan-slot b-el';
+      slot.dataset.ing = ing.id;
+      slot.style.left = `calc(${colX[col]} * var(--u))`;
+      slot.style.top = `calc(${rowY[row]} * var(--u))`;
+      slot.style.setProperty('--stagger', nextStagger());
+
+      const vis = document.createElement('div');
+      vis.className = 'pan-visual';
+      slot.appendChild(vis);
+
+      const tag = document.createElement('div');
+      tag.className = 'pan-tag';
+      tag.id = `pan-tag-${ing.id}`;
+      const priceText = ing.id === 'rice' ? '€8.00' : `+€${ing.price.toFixed(2)}`;
+      tag.innerHTML = `<span class="tag-ico">${ing.icon}</span><span>${ing.name}</span><span class="tag-price">${priceText}</span>`;
+      slot.appendChild(tag);
+
+      pansLayer.appendChild(slot);
+    });
+
+    bottlesLayer.innerHTML = '';
+    SAUCES.forEach((sc) => {
+      const slot = document.createElement('div');
+      slot.className = 'bottle-slot b-el';
+      slot.dataset.sauce = sc.id;
+      slot.style.left = `calc(${sc.x} * var(--u))`;
+      slot.style.setProperty('--stagger', nextStagger());
+
+      const vis = document.createElement('div');
+      vis.className = 'bottle-visual';
+      slot.appendChild(vis);
+
+      const tag = document.createElement('div');
+      tag.className = 'bottle-tag';
+      tag.id = `bottle-tag-${sc.id}`;
+      tag.textContent = `${sc.name} €0.00`;
+      slot.appendChild(tag);
+
+      bottlesLayer.appendChild(slot);
+    });
+
+    document.getElementById('bento-wrap').style.setProperty('--stagger', nextStagger());
+
+    sidesLayer.innerHTML = '';
+    SIDES.forEach((sd) => {
+      const slot = document.createElement('div');
+      slot.className = 'side-slot b-el';
+      slot.dataset.side = sd.id;
+      slot.style.top = `calc(${sd.top} * var(--u))`;
+      slot.style.setProperty('--stagger', nextStagger());
+
+      const vis = document.createElement('div');
+      vis.className = 'side-visual';
+      slot.appendChild(vis);
+
+      const tag = document.createElement('div');
+      tag.className = 'side-tag';
+      tag.id = `side-tag-${sd.id}`;
+      tag.innerHTML = `
+        <span>${sd.name} €${sd.price.toFixed(2)}</span>
+        <span class="side-qty-controls" data-side-ctrl="${sd.id}">
+          <button type="button" class="side-qty-btn" data-side-step="${sd.id}" data-delta="-1" aria-label="Rimuovi un ${sd.name}">−</button>
+          <span class="side-qty-val" id="side-qty-${sd.id}">0</span>
+          <button type="button" class="side-qty-btn" data-side-step="${sd.id}" data-delta="1" aria-label="Aggiungi un ${sd.name}">+</button>
+        </span>
+      `;
+      slot.appendChild(tag);
+
+      sidesLayer.appendChild(slot);
+    });
+
+    drinksLayer.innerHTML = '';
+    DRINKS.forEach((dr) => {
+      const slot = document.createElement('div');
+      slot.className = 'drink-slot b-el';
+      slot.dataset.drink = dr.id;
+      slot.style.top = `calc(${dr.top} * var(--u))`;
+      slot.style.setProperty('--stagger', nextStagger());
+
+      const vis = document.createElement('div');
+      vis.className = 'drink-visual';
+      const img = document.createElement('img');
+      img.src = dr.src;
+      img.alt = dr.name;
+      vis.appendChild(img);
+      slot.appendChild(vis);
+
+      const tag = document.createElement('div');
+      tag.className = 'drink-tag';
+      tag.id = `drink-tag-${dr.id}`;
+      tag.innerHTML = `
+        <span>${dr.name} €${dr.price.toFixed(2)}</span>
+        <span class="drink-qty-controls" data-drink-ctrl="${dr.id}">
+          <button type="button" class="drink-qty-btn" data-drink-step="${dr.id}" data-delta="-1" aria-label="Rimuovi ${dr.name}">−</button>
+          <span class="drink-qty-val" id="drink-qty-${dr.id}">0</span>
+          <button type="button" class="drink-qty-btn" data-drink-step="${dr.id}" data-delta="1" aria-label="Aggiungi ${dr.name}">+</button>
+        </span>
+      `;
+      slot.appendChild(tag);
+
+      drinksLayer.appendChild(slot);
+    });
+
+    document.getElementById('sticker-tr').style.setProperty('--stagger', nextStagger());
+    document.getElementById('sticker-bl').style.setProperty('--stagger', nextStagger());
+    document.getElementById('sticker-br').style.setProperty('--stagger', nextStagger());
+    document.getElementById('bottom-bar').style.setProperty('--stagger', nextStagger());
+  }
+
+  function renderSprites() {
+    const u = getU();
+
+    introBoxEl.innerHTML = '';
+    introBoxEl.appendChild(createSprite(SHEETS.bxc, BOXES.closed_box, 38 * u, 30 * u));
+
+    document.querySelectorAll('.pan-slot').forEach(slot => {
+      const id = slot.dataset.ing;
+      const vis = slot.querySelector('.pan-visual');
+      vis.innerHTML = '';
+      vis.appendChild(createSprite(SHEETS.tr, BOXES.pan[id], 9.2 * u, 7.4 * u));
+    });
+
+    document.querySelectorAll('.bottle-slot').forEach(slot => {
+      const id = slot.dataset.sauce;
+      const vis = slot.querySelector('.bottle-visual');
+      vis.innerHTML = '';
+      vis.appendChild(createSprite(SHEETS.bt, BOXES.bottle[id], 5.6 * u, 13.8 * u));
+    });
+
+    document.querySelectorAll('.side-slot').forEach(slot => {
+      const id = slot.dataset.side;
+      const vis = slot.querySelector('.side-visual');
+      vis.innerHTML = '';
+      vis.appendChild(createSprite(SHEETS.sd, BOXES.side[id], 9.2 * u, 9.4 * u));
+    });
+
+    const oldSprites = bentoBoxEl.querySelectorAll(':scope > .sprite-el');
+    oldSprites.forEach(s => s.remove());
+    const boxSprite = createSprite(SHEETS.bxo, BOXES.open_box, 42 * u, 28 * u);
+    bentoBoxEl.insertBefore(boxSprite, bowlAreaEl);
+
+    const [bx0, by0, bx1, by1] = BOXES.open_box;
+    const bw = bx1 - bx0;
+    const bh = by1 - by0;
+    const kBox = Math.min((42 * u) / bw, (28 * u) / bh);
+    const boxW = bw * kBox;
+    const boxH = bh * kBox;
+    const boxOffX = (42 * u - boxW) / 2;
+    const boxOffY = (28 * u - boxH) / 2;
+
+    const compL = boxOffX + (330 - bx0) * kBox;
+    const compT = boxOffY + (223 - by0) * kBox;
+    const compW = (1249 - 330) * kBox;
+    const compH = (968 - 223) * kBox;
+
+    const bowlH = compH * 0.98;
+    const emptyBox = BOXES.bowl_empty;
+    const bowlAspect = (emptyBox[2] - emptyBox[0]) / (emptyBox[3] - emptyBox[1]);
+    const bowlW = bowlH * bowlAspect;
+    const bowlL = compL + (compW - bowlW) / 2;
+    const bowlT = compT + (compH - bowlH) / 2;
+
+    bowlAreaEl.style.left = bowlL + 'px';
+    bowlAreaEl.style.top = bowlT + 'px';
+    bowlAreaEl.style.width = bowlW + 'px';
+    bowlAreaEl.style.height = bowlH + 'px';
+
+    bowlEmptyEl.innerHTML = '';
+    bowlEmptyEl.appendChild(createSprite(SHEETS.bw, BOXES.bowl_empty, bowlW, bowlH));
+    bowlRiceEl.innerHTML = '';
+    bowlRiceEl.appendChild(createSprite(SHEETS.bw, BOXES.bowl_rice, bowlW, bowlH));
+
+    const rCompL = boxOffX + (1274 - bx0) * kBox;
+    const rCompT = boxOffY + (337 - by0) * kBox;
+    const rCompW = (1757 - 1274) * kBox;
+    const rCompH = (866 - 337) * kBox;
+
+    sideCompEl.style.left = rCompL + 'px';
+    sideCompEl.style.top = rCompT + 'px';
+    sideCompEl.style.width = rCompW + 'px';
+    sideCompEl.style.height = rCompH + 'px';
+
+    const dpr = window.devicePixelRatio || 1;
+    [sauceCanvas, garnishCanvas].forEach(c => {
+      c.width = Math.max(1, Math.round(bowlW * dpr));
+      c.height = Math.max(1, Math.round(bowlH * dpr));
+    });
+
+    renderAllState();
+  }
+
+  function renderAllState() {
+    bowlRiceEl.classList.toggle('visible', state.hasRice);
+
+    INGREDIENTS.forEach(ing => {
+      const tag = document.getElementById(`pan-tag-${ing.id}`);
+      if (!tag) return;
+      const used = ing.id === 'rice' ? state.hasRice : state.piles.some(p => p.id === ing.id);
+      tag.classList.toggle('used', used);
+    });
+
+    SAUCES.forEach(sc => {
+      const tag = document.getElementById(`bottle-tag-${sc.id}`);
+      if (!tag) return;
+      const used = state.sauceStrokes.some(st => st.id === sc.id);
+      tag.classList.toggle('used', used);
+    });
+
+    const bowlW = bowlAreaEl.clientWidth || 100;
+    const pilePx = bowlW * 0.42;
+
+    const sorted = [...state.piles].sort((a, b) => a.ny - b.ny);
+    const existingEls = new Map();
+    toppingsLayer.querySelectorAll('.topping-pile').forEach(el => {
+      existingEls.set(el.dataset.uid, el);
+    });
+
+    const keepUids = new Set(sorted.map(p => String(p.uid)));
+    existingEls.forEach((el, uid) => {
+      if (!keepUids.has(uid)) el.remove();
+    });
+
+    sorted.forEach((p, idx) => {
+      const uidStr = String(p.uid);
+      let el = existingEls.get(uidStr);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'topping-pile';
+        el.dataset.uid = uidStr;
+        el.dataset.ing = p.id;
+        const inner = document.createElement('div');
+        inner.className = 'pile-inner';
+        inner.appendChild(createSprite(SHEETS.pl, BOXES.pile[p.id], pilePx, pilePx));
+        el.appendChild(inner);
+        toppingsLayer.appendChild(el);
+      } else {
+        const inner = el.querySelector('.pile-inner');
+        inner.innerHTML = '';
+        inner.appendChild(createSprite(SHEETS.pl, BOXES.pile[p.id], pilePx, pilePx));
+      }
+      el.style.left = (p.nx * 100) + '%';
+      el.style.top = (p.ny * 100) + '%';
+      el.style.zIndex = 5 + idx;
+    });
+
+    const activeSideEntries = SIDES
+      .map(sd => ({ sd, qty: Math.max(0, Math.floor(Number(state.sides[sd.id]) || 0)) }))
+      .filter(entry => entry.qty > 0);
+
+    SIDES.forEach(sd => {
+      const qty = Math.max(0, Math.floor(Number(state.sides[sd.id]) || 0));
+      const slot = document.querySelector(`.side-slot[data-side="${sd.id}"]`);
+      if (slot) slot.classList.toggle('in-box', qty > 0);
+      const qtyEl = document.getElementById(`side-qty-${sd.id}`);
+      if (qtyEl) qtyEl.textContent = String(qty);
+    });
+
+    DRINKS.forEach(dr => {
+      const qty = Math.max(0, Math.floor(Number(state.drinks[dr.id]) || 0));
+      const slot = document.querySelector(`.drink-slot[data-drink="${dr.id}"]`);
+      if (slot) slot.classList.toggle('in-cart', qty > 0);
+      const qtyEl = document.getElementById(`drink-qty-${dr.id}`);
+      if (qtyEl) qtyEl.textContent = String(qty);
+    });
+
+    const menuCard = document.getElementById('menu-card');
+    menuCard.classList.toggle('away', activeSideEntries.length > 0);
+
+    placedSideEl.innerHTML = '';
+    if (activeSideEntries.length > 0) {
+      const count = activeSideEntries.length;
+      const compW = sideCompEl.clientWidth || 100;
+      const compH = sideCompEl.clientHeight || 100;
+      const itemW = count === 1 ? compW * 0.88 : compW * 0.46;
+      const itemH = count === 1 ? compH * 0.88 : compH * 0.44;
+
+      activeSideEntries.forEach(({ sd, qty }) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'placed-side-item';
+        wrap.style.width = itemW + 'px';
+        wrap.style.height = itemH + 'px';
+        wrap.appendChild(createSprite(SHEETS.sd, BOXES.side[sd.id], itemW, itemH));
+        if (qty >= 1) {
+          const badge = document.createElement('span');
+          badge.className = 'placed-side-qty';
+          badge.textContent = `×${qty}`;
+          wrap.appendChild(badge);
+        }
+        placedSideEl.appendChild(wrap);
+      });
+    }
+
+    redrawSauces();
+
+    if (!state.topped) {
+      const gctx = garnishCanvas.getContext('2d');
+      gctx.clearRect(0, 0, garnishCanvas.width, garnishCanvas.height);
+    }
+
+    const hasProtein = state.piles.some(p => {
+      const ing = INGREDIENTS.find(i => i.id === p.id);
+      return ing && ing.kind === 'protein';
+    });
+    const hasTopping = state.piles.some(p => {
+      const ing = INGREDIENTS.find(i => i.id === p.id);
+      return ing && ing.kind === 'topping';
+    });
+    const hasSauce = state.sauceStrokes.length > 0;
+
+    const doneMap = {
+      1: state.hasRice,
+      2: hasProtein,
+      3: hasTopping,
+      4: hasSauce
+    };
+    let currentStep = 1;
+    if (doneMap[1]) currentStep = 2;
+    if (doneMap[1] && doneMap[2]) currentStep = 3;
+    if (doneMap[1] && doneMap[2] && doneMap[3]) currentStep = 4;
+    if (doneMap[1] && doneMap[2] && doneMap[3] && doneMap[4]) currentStep = 0;
+
+    document.querySelectorAll('.step-pill').forEach(pill => {
+      const s = Number(pill.dataset.step);
+      const isDone = doneMap[s];
+      pill.classList.toggle('done', isDone);
+      pill.classList.toggle('current', !isDone && s === currentStep);
+      const numEl = pill.querySelector('.step-num');
+      numEl.textContent = isDone ? '✓' : String(s);
+    });
+
+    const canTopOff = state.hasRice && state.piles.length >= 1;
+    document.getElementById('top-off-btn').disabled = !canTopOff;
+    document.getElementById('undo-btn').disabled = undoStack.length === 0;
+
+    document.getElementById('receipt-wrap').classList.toggle('open', state.receiptOpen);
+
+    updateTotalDisplay();
+  }
+
+  /* Sauce Drawing */
+  function redrawSauces(activeStroke = null) {
+    const ctx = sauceCanvas.getContext('2d');
+    const w = sauceCanvas.width;
+    const h = sauceCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, h * 0.375, w * 0.43, h * 0.31, 0, 0, Math.PI * 2);
+    ctx.clip();
+
+    const allStrokes = activeStroke ? [...state.sauceStrokes, activeStroke] : state.sauceStrokes;
+    const lw = w * 0.042;
+
+    for (const st of allStrokes) {
+      if (st.points.length < 2) continue;
+      const meta = SAUCES.find(s => s.id === st.id);
+      if (!meta) continue;
+
+      const tracePath = (ox, oy) => {
+        ctx.beginPath();
+        const p0 = st.points[0];
+        ctx.moveTo(p0.nx * w + ox, p0.ny * h + oy);
+        for (let i = 1; i < st.points.length - 1; i++) {
+          const xc = ((st.points[i].nx + st.points[i + 1].nx) / 2) * w + ox;
+          const yc = ((st.points[i].ny + st.points[i + 1].ny) / 2) * h + oy;
+          ctx.quadraticCurveTo(st.points[i].nx * w + ox, st.points[i].ny * h + oy, xc, yc);
+        }
+        const last = st.points[st.points.length - 1];
+        ctx.lineTo(last.nx * w + ox, last.ny * h + oy);
+      };
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      tracePath(lw * 0.12, lw * 0.16);
+      ctx.strokeStyle = meta.dark;
+      ctx.lineWidth = lw * 1.12;
+      ctx.stroke();
+
+      tracePath(0, 0);
+      ctx.strokeStyle = meta.color;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+
+      tracePath(-lw * 0.16, -lw * 0.18);
+      ctx.strokeStyle = meta.hi;
+      ctx.lineWidth = lw * 0.28;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* Garnish Rain (~90 pieces) */
+  let garnishAnimId = null;
+  function runGarnishRain() {
+    if (garnishAnimId) cancelAnimationFrame(garnishAnimId);
+    const w = garnishCanvas.width;
+    const h = garnishCanvas.height;
+    const cx = w * 0.5;
+    const cy = h * 0.375;
+    const rx = w * 0.40;
+    const ry = h * 0.28;
+
+    const pieces = [];
+    for (let i = 0; i < 90; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const rad = Math.sqrt(Math.random()) * 0.88;
+      const tx = cx + Math.cos(angle) * rx * rad;
+      const ty = cy + Math.sin(angle) * ry * rad;
+      const r = Math.random();
+      const type = r < 0.44 ? 'sesame' : (r < 0.74 ? 'nori' : 'scallion');
+      pieces.push({
+        type,
+        tx,
+        ty,
+        y: ty - h * (0.45 + Math.random() * 0.55),
+        delay: Math.random() * 240,
+        dur: 340 + Math.random() * 220,
+        rot: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 6,
+        scale: (w / 320) * (0.85 + Math.random() * 0.35)
+      });
+    }
+
+    const start = performance.now();
+    const ctx = garnishCanvas.getContext('2d');
+
+    function frame(now) {
+      const elapsed = now - start;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h * 0.375, w * 0.43, h * 0.31, 0, 0, Math.PI * 2);
+      ctx.clip();
+
+      let allDone = true;
+      for (const p of pieces) {
+        const local = elapsed - p.delay;
+        if (local < 0) {
+          allDone = false;
+          continue;
+        }
+        const t = Math.min(1, local / p.dur);
+        if (t < 1) allDone = false;
+        const ease = 1 - Math.pow(1 - t, 2.4);
+        const curY = p.y + (p.ty - p.y) * ease;
+        const curRot = p.rot + p.spin * (1 - ease);
+
+        ctx.save();
+        ctx.translate(p.tx, curY);
+        ctx.rotate(curRot);
+        ctx.scale(p.scale, p.scale);
+
+        if (p.type === 'sesame') {
+          ctx.fillStyle = '#fff5dc';
+          ctx.strokeStyle = '#cbb789';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 3.2, 1.7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (p.type === 'nori') {
+          ctx.fillStyle = '#18261c';
+          ctx.fillRect(-5.5, -1.6, 11, 3.2);
+        } else {
+          ctx.fillStyle = '#48a842';
+          ctx.strokeStyle = '#9be38d';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+
+      if (!allDone && state.topped) {
+        garnishAnimId = requestAnimationFrame(frame);
+      }
+    }
+    garnishAnimId = requestAnimationFrame(frame);
+  }
+
+  /* Receipt Printing */
+  let receiptLineTimers = [];
+  function openAndPrintReceipt(immediate = false) {
+    receiptLineTimers.forEach(t => clearTimeout(t));
+    receiptLineTimers = [];
+
+    state.receiptOpen = true;
+    document.getElementById('receipt-wrap').classList.add('open');
+
+    const linesEl = document.getElementById('rc-lines');
+    linesEl.innerHTML = '';
+
+    const items = [];
+    if (state.hasRice) {
+      items.push({ label: 'Riso per sushi', right: '€8.00', free: false });
+    }
+    const counts = new Map();
+    for (const p of state.piles) {
+      counts.set(p.id, (counts.get(p.id) || 0) + 1);
+    }
+    counts.forEach((cnt, id) => {
+      const ing = INGREDIENTS.find(i => i.id === id);
+      if (!ing) return;
+      const lbl = cnt > 1 ? `${ing.name} ×${cnt}` : ing.name;
+      items.push({ label: lbl, right: formatMoney(ing.price * cnt), free: false });
+    });
+
+    const uniqueSauces = [...new Set(state.sauceStrokes.map(s => s.id))];
+    uniqueSauces.forEach(sid => {
+      const sc = SAUCES.find(s => s.id === sid);
+      if (sc) items.push({ label: sc.name, right: 'OFFERTA', free: true });
+    });
+
+    for (const sd of SIDES) {
+      const qty = Math.max(0, Math.floor(Number(state.sides[sd.id]) || 0));
+      if (qty > 0) {
+        const lbl = qty > 1 ? `${sd.name} ×${qty}` : sd.name;
+        items.push({ label: lbl, right: formatMoney(sd.price * qty), free: false });
+      }
+    }
+
+    for (const dr of DRINKS) {
+      const qty = Math.max(0, Math.floor(Number(state.drinks[dr.id]) || 0));
+      if (qty > 0) {
+        const lbl = qty > 1 ? `${dr.name} ×${qty}` : dr.name;
+        items.push({ label: lbl, right: formatMoney(dr.price * qty), free: false });
+      }
+    }
+
+    items.forEach((item, idx) => {
+      const renderRow = () => {
+        const row = document.createElement('div');
+        row.className = 'rc-line';
+        row.innerHTML = `<span>${item.label}</span><span class="${item.free ? 'free' : ''}">${item.right}</span>`;
+        linesEl.appendChild(row);
+      };
+      if (immediate) {
+        renderRow();
+      } else {
+        const tid = setTimeout(renderRow, idx * 110);
+        receiptLineTimers.push(tid);
+      }
+    });
+
+    updateReceiptTotal(0);
+  }
+
+  function updateReceiptTotal(fromVal = 0) {
+    const isDelivery = document.querySelector('input[name="fulfillment"]:checked')?.value === 'delivery';
+    const target = computeTotal(isDelivery);
+    animateValue(document.getElementById('rc-total'), Math.max(0, fromVal), target, 450);
+  }
+
+  /* Fly-back animation helper */
+  function flyBack(sheetUrl, box, fromX, fromY, sizeW, sizeH, toRect, startRot = 0) {
+    const flyer = document.createElement('div');
+    flyer.className = 'flying-sprite';
+    flyer.style.left = fromX + 'px';
+    flyer.style.top = fromY + 'px';
+    flyer.style.width = sizeW + 'px';
+    flyer.style.height = sizeH + 'px';
+    flyer.style.transform = `translate(-50%, -50%) rotate(${startRot}deg)`;
+    flyer.appendChild(createSprite(sheetUrl, box, sizeW, sizeH));
+    document.body.appendChild(flyer);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        flyer.style.left = (toRect.left + toRect.width / 2) + 'px';
+        flyer.style.top = (toRect.top + toRect.height / 2) + 'px';
+        flyer.style.transform = 'translate(-50%, -50%) rotate(0deg) scale(0.75)';
+        flyer.style.opacity = '0.2';
+      });
+    });
+
+    setTimeout(() => flyer.remove(), 360);
+  }
+
+  /* Held Item & Pointer Mechanics */
+  const gloveEl = document.getElementById('glove');
+  const heldEl = document.getElementById('held');
+  const heldInnerEl = document.getElementById('held-inner');
+
+  let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  let held = null;
+  let heldBottleAngle = -130;
+  let isPouring = false;
+  let activeStroke = null;
+
+  function getNozzleTip(angleDeg = heldBottleAngle) {
+    const u = getU();
+    const bottleH = 13.8 * u;
+
+    const localOffsetX = 0;
+    const localOffsetY = -bottleH * 0.485;
+
+    const rad = (angleDeg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+
+    const rotX = localOffsetX * cos - localOffsetY * sin;
+    const rotY = localOffsetX * sin + localOffsetY * cos;
+
+    const heldRect = heldEl.getBoundingClientRect();
+    const centerX = heldRect.left + heldRect.width / 2;
+    const centerY = heldRect.top + heldRect.height / 2;
+
+    return {
+      x: centerX + rotX,
+      y: centerY + rotY
+    };
+  }
+
+  function setBottleAngle(angleDeg) {
+    heldBottleAngle = angleDeg;
+    heldInnerEl.style.transform = `rotate(${angleDeg}deg)`;
+  }
+
+  function setGloveState(st) {
+    if (gloveEl.dataset.state !== st) {
+      gloveEl.dataset.state = st;
+    }
+  }
+
+  function updateCursorHover(clientX, clientY) {
+    if (held) {
+      setGloveState('grab');
+      return;
+    }
+    const target = document.elementFromPoint(clientX, clientY);
+    const interactive = target && target.closest(
+      'button, a, input, select, label, .pan-slot, .bottle-slot, .side-slot, .drink-slot, .topping-pile, #intro-box'
+    );
+    setGloveState(interactive ? 'point' : 'open');
+  }
+
+  function isOverBowl(clientX, clientY) {
+    const r = bowlAreaEl.getBoundingClientRect();
+    const cx = r.left + r.width * 0.5;
+    const cy = r.top + r.height * 0.42;
+    const rx = r.width * 0.48;
+    const ry = r.height * 0.42;
+    const dx = (clientX - cx) / rx;
+    const dy = (clientY - cy) / ry;
+    return (dx * dx + dy * dy) <= 1.05;
+  }
+
+  function isOverSideComp(clientX, clientY) {
+    const r = sideCompEl.getBoundingClientRect();
+    return clientX >= r.left - 12 && clientX <= r.right + 12 &&
+           clientY >= r.top - 12 && clientY <= r.bottom + 12;
+  }
+
+  function pickUp(kind, id, sourceEl, clientX, clientY) {
+    if (held) dropHeldBack();
+
+    const bowlW = bowlAreaEl.clientWidth || (16 * getU());
+    heldInnerEl.innerHTML = '';
+
+    if (kind === 'ing') {
+      const sz = bowlW * 0.38;
+      heldInnerEl.style.width = sz + 'px';
+      heldInnerEl.style.height = sz + 'px';
+      heldInnerEl.style.transform = 'rotate(-8deg)';
+      heldInnerEl.appendChild(createSprite(SHEETS.pl, BOXES.pile[id], sz, sz));
+    } else if (kind === 'bottle') {
+      const u = getU();
+      const w = 5.6 * u;
+      const h = 13.8 * u;
+      heldInnerEl.style.width = w + 'px';
+      heldInnerEl.style.height = h + 'px';
+      heldBottleAngle = -130;
+      heldInnerEl.style.transform = 'rotate(-130deg)';
+      heldInnerEl.appendChild(createSprite(SHEETS.bt, BOXES.bottle[id], w, h));
+      sourceEl.classList.add('held-out');
+    } else if (kind === 'side') {
+      const u = getU();
+      const w = 9.2 * u * 0.8;
+      const h = 9.4 * u * 0.8;
+      heldInnerEl.style.width = w + 'px';
+      heldInnerEl.style.height = h + 'px';
+      heldInnerEl.style.transform = 'rotate(-4deg)';
+      heldInnerEl.appendChild(createSprite(SHEETS.sd, BOXES.side[id], w, h));
+    }
+
+    held = {
+      kind,
+      id,
+      sourceEl,
+      downX: clientX,
+      downY: clientY,
+      downTime: performance.now()
+    };
+
+    heldEl.style.left = clientX + 'px';
+    heldEl.style.top = (clientY + 18) + 'px';
+    heldEl.style.display = 'block';
+    setGloveState('grab');
+  }
+
+  function clearHeld(animateReturn = false) {
+    if (!held) return;
+    const h = held;
+    const startRot = h.kind === 'bottle' ? heldBottleAngle : -8;
+    held = null;
+    isPouring = false;
+    activeStroke = null;
+    heldEl.style.display = 'none';
+    bowlAreaEl.classList.remove('glow');
+    sideCompEl.classList.remove('glow');
+
+    if (h.kind === 'bottle') {
+      if (animateReturn) {
+        const dest = h.sourceEl.getBoundingClientRect();
+        const curRect = heldInnerEl.getBoundingClientRect();
+        flyBack(
+          SHEETS.bt,
+          BOXES.bottle[h.id],
+          pointer.x,
+          pointer.y + 18,
+          curRect.width || 60,
+          curRect.height || 140,
+          dest,
+          startRot
+        );
+        setTimeout(() => h.sourceEl.classList.remove('held-out'), 320);
+      } else {
+        h.sourceEl.classList.remove('held-out');
+      }
+    } else if (animateReturn) {
+      const dest = h.sourceEl.getBoundingClientRect();
+      const sheet = h.kind === 'ing' ? SHEETS.pl : SHEETS.sd;
+      const box = h.kind === 'ing' ? BOXES.pile[h.id] : BOXES.side[h.id];
+      const w = parseFloat(heldInnerEl.style.width) || 60;
+      const hgt = parseFloat(heldInnerEl.style.height) || 60;
+      flyBack(sheet, box, pointer.x, pointer.y + 18, w, hgt, dest, -8);
+    }
+
+    updateCursorHover(pointer.x, pointer.y);
+  }
+
+  function dropHeldBack() {
+    clearHeld(true);
+  }
+
+  function placeToppingAt(ingId, clientX, clientY) {
+    const r = bowlAreaEl.getBoundingClientRect();
+    const ecx = 0.5;
+    const ecy = 0.375;
+    const erx = 0.43;
+    const ery = 0.31;
+
+    let ux = ((clientX - r.left) / r.width - ecx) / erx;
+    let uy = ((clientY - r.top) / r.height - ecy) / ery;
+
+    const dist = Math.hypot(ux, uy);
+    if (dist > 0.62) {
+      ux = (ux / dist) * 0.62;
+      uy = (uy / dist) * 0.62;
+    }
+
+    const minGap = 0.38;
+    for (let iter = 0; iter < 18; iter++) {
+      let moved = false;
+      for (const existing of state.piles) {
+        const ex = (existing.nx - ecx) / erx;
+        const ey = (existing.ny - ecy) / ery;
+        let dx = ux - ex;
+        let dy = uy - ey;
+        let d = Math.hypot(dx, dy);
+        if (d < minGap) {
+          if (d < 0.001) {
+            const a = (state.piles.length * 2.1) + iter;
+            dx = Math.cos(a);
+            dy = Math.sin(a);
+            d = 1;
+          }
+          const push = (minGap - d) * 0.65;
+          ux += (dx / d) * push;
+          uy += (dy / d) * push;
+          const nd = Math.hypot(ux, uy);
+          if (nd > 0.62) {
+            ux = (ux / nd) * 0.62;
+            uy = (uy / nd) * 0.62;
+          }
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+
+    const nx = ecx + ux * erx;
+    const ny = ecy + uy * ery;
+
+    pushUndo();
+    state.piles.push({
+      uid: pileUidCounter++,
+      id: ingId,
+      nx,
+      ny
+    });
+    renderAllState();
+    const ing = INGREDIENTS.find(i => i.id === ingId);
+    showToast(`${ing.name} aggiunto.`);
+  }
+
+  function handleDrop(clientX, clientY) {
+    if (!held) return;
+
+    if (held.kind === 'ing') {
+      if (isOverBowl(clientX, clientY)) {
+        if (held.id === 'rice') {
+          if (!state.hasRice) {
+            pushUndo();
+            state.hasRice = true;
+            bowlAreaEl.classList.remove('squash');
+            void bowlAreaEl.offsetWidth;
+            bowlAreaEl.classList.add('squash');
+            renderAllState();
+          }
+          showToast('Riso per sushi aggiunto.');
+          clearHeld(false);
+          return;
+        }
+
+        if (!state.hasRice) {
+          showToast('Inizia aggiungendo il riso per sushi!');
+          clearHeld(true);
+          return;
+        }
+
+        if (state.piles.length >= 8) {
+          showToast('La bowl è piena (massimo 8 ingredienti)!');
+          clearHeld(true);
+          return;
+        }
+
+        placeToppingAt(held.id, clientX, clientY);
+        clearHeld(false);
+        return;
+      }
+      clearHeld(true);
+      return;
+    }
+
+    if (held.kind === 'side') {
+      if (isOverSideComp(clientX, clientY)) {
+        const curQty = Math.max(0, Math.floor(Number(state.sides[held.id]) || 0));
+        setSideQty(held.id, curQty + 1);
+        clearHeld(false);
+        return;
+      }
+      showToast('Inserisci il contorno nell’apposito spazio!');
+      clearHeld(true);
+      return;
+    }
+
+    if (held.kind === 'bottle') {
+      if (isPouring && activeStroke) {
+        finishSaucePour();
+      } else {
+        clearHeld(true);
+      }
+    }
+  }
+
+  function startSaucePour() {
+    if (!held || held.kind !== 'bottle') return;
+    if (!state.hasRice) {
+      showToast('Inizia aggiungendo il riso per sushi!');
+      clearHeld(true);
+      return;
+    }
+    isPouring = true;
+    setBottleAngle(-158);
+    const tip = getNozzleTip(-158);
+    const r = bowlAreaEl.getBoundingClientRect();
+    activeStroke = {
+      id: held.id,
+      points: [{
+        nx: (tip.x - r.left) / r.width,
+        ny: (tip.y - r.top) / r.height
+      }]
+    };
+    redrawSauces(activeStroke);
+  }
+
+  function continueSaucePour() {
+    if (!isPouring || !activeStroke) return;
+    const tip = getNozzleTip(-158);
+    const r = bowlAreaEl.getBoundingClientRect();
+    const nx = (tip.x - r.left) / r.width;
+    const ny = (tip.y - r.top) / r.height;
+    const last = activeStroke.points[activeStroke.points.length - 1];
+    if (Math.hypot(nx - last.nx, ny - last.ny) > 0.006) {
+      activeStroke.points.push({ nx, ny });
+      redrawSauces(activeStroke);
+    }
+  }
+
+  function finishSaucePour() {
+    if (!held || held.kind !== 'bottle') return;
+    const sc = SAUCES.find(s => s.id === held.id);
+    if (activeStroke && activeStroke.points.length >= 4) {
+      pushUndo();
+      state.sauceStrokes.push(activeStroke);
+      renderAllState();
+      showToast(`${sc.name} aggiunta alla bowl.`);
+    } else {
+      redrawSauces(null);
+    }
+    isPouring = false;
+    activeStroke = null;
+    clearHeld(true);
+  }
+
+  /* Global Pointer Events */
+  window.addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    gloveEl.style.left = e.clientX + 'px';
+    gloveEl.style.top = e.clientY + 'px';
+
+    if (held) {
+      heldEl.style.left = e.clientX + 'px';
+      heldEl.style.top = (e.clientY + 18) + 'px';
+
+      const overSide = isOverSideComp(e.clientX, e.clientY);
+      sideCompEl.classList.toggle('glow', overSide && held.kind === 'side');
+
+      if (held.kind === 'bottle') {
+        const targetAngle = isPouring ? -158 : (isOverBowl(e.clientX, e.clientY) ? -158 : -130);
+        setBottleAngle(targetAngle);
+        const tip = getNozzleTip(targetAngle);
+        const tipOverBowl = isOverBowl(tip.x, tip.y);
+        bowlAreaEl.classList.toggle('glow', tipOverBowl || isOverBowl(e.clientX, e.clientY));
+        if (isPouring) {
+          continueSaucePour();
+        }
+      } else {
+        const overBowl = isOverBowl(e.clientX, e.clientY);
+        bowlAreaEl.classList.toggle('glow', overBowl && held.kind === 'ing');
+      }
+    } else {
+      updateCursorHover(e.clientX, e.clientY);
+    }
+  });
+
+  window.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+
+    const howPop = document.getElementById('how-popover');
+    const howBtn = document.getElementById('how-btn');
+    if (howPop.classList.contains('show') && !howPop.contains(e.target) && !howBtn.contains(e.target)) {
+      howPop.classList.remove('show');
+      howBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    const sideStepBtn = e.target.closest('[data-side-step]');
+    if (sideStepBtn && document.body.classList.contains('open') && !state.receiptOpen) {
+      e.stopPropagation();
+      const sideId = sideStepBtn.dataset.sideStep;
+      const delta = Number(sideStepBtn.dataset.delta) || 0;
+      stepSideQty(sideId, delta);
+      return;
+    }
+
+    const drinkStepBtn = e.target.closest('[data-drink-step]');
+    if (drinkStepBtn && document.body.classList.contains('open') && !state.receiptOpen) {
+      e.stopPropagation();
+      const drinkId = drinkStepBtn.dataset.drinkStep;
+      const delta = Number(drinkStepBtn.dataset.delta) || 0;
+      stepDrinkQty(drinkId, delta);
+      return;
+    }
+
+    const drinkSlot = e.target.closest('.drink-slot');
+    if (drinkSlot && document.body.classList.contains('open') && !state.receiptOpen) {
+      e.stopPropagation();
+      stepDrinkQty(drinkSlot.dataset.drink, 1);
+      return;
+    }
+
+    if (held && held.kind === 'bottle') {
+      const tip = getNozzleTip(-158);
+      if (isOverBowl(tip.x, tip.y) || isOverBowl(e.clientX, e.clientY)) {
+        startSaucePour();
+      } else {
+        clearHeld(true);
+      }
+      return;
+    }
+
+    if (held) {
+      handleDrop(e.clientX, e.clientY);
+      return;
+    }
+
+    const pan = e.target.closest('.pan-slot');
+    if (pan && document.body.classList.contains('open') && !state.receiptOpen) {
+      pickUp('ing', pan.dataset.ing, pan, e.clientX, e.clientY);
+      return;
+    }
+
+    const bottle = e.target.closest('.bottle-slot');
+    if (bottle && document.body.classList.contains('open') && !state.receiptOpen) {
+      const sauceId = bottle.dataset.sauce;
+      const alreadyApplied = state.sauceStrokes.some(st => st.id === sauceId);
+
+      if (alreadyApplied) {
+        removeSauceById(sauceId);
+        return;
+      }
+
+      pickUp('bottle', sauceId, bottle, e.clientX, e.clientY);
+      const tip = getNozzleTip(-158);
+      if (isOverBowl(tip.x, tip.y) || isOverBowl(e.clientX, e.clientY)) {
+        startSaucePour();
+      }
+      return;
+    }
+
+    const side = e.target.closest('.side-slot');
+    if (side && document.body.classList.contains('open') && !state.receiptOpen) {
+      pickUp('side', side.dataset.side, side, e.clientX, e.clientY);
+      return;
+    }
+
+    const pile = e.target.closest('.topping-pile');
+    if (pile && document.body.classList.contains('open') && !state.receiptOpen) {
+      const uid = Number(pile.dataset.uid);
+      const idx = state.piles.findIndex(p => p.uid === uid);
+      if (idx !== -1) {
+        const removed = state.piles[idx];
+        const pileRect = pile.getBoundingClientRect();
+        const panSlot = document.querySelector(`.pan-slot[data-ing="${removed.id}"]`);
+        if (panSlot) {
+          flyBack(
+            SHEETS.pl,
+            BOXES.pile[removed.id],
+            pileRect.left + pileRect.width / 2,
+            pileRect.top + pileRect.height / 2,
+            pileRect.width,
+            pileRect.height,
+            panSlot.getBoundingClientRect(),
+            0
+          );
+        }
+        pushUndo();
+        state.piles.splice(idx, 1);
+        renderAllState();
+        const ing = INGREDIENTS.find(i => i.id === removed.id);
+        showToast(`${ing.name} rimosso.`);
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (!held) return;
+
+    if (held.kind === 'bottle') {
+      if (isPouring) {
+        finishSaucePour();
+      } else {
+        const moved = Math.hypot(e.clientX - held.downX, e.clientY - held.downY);
+        const elapsed = performance.now() - held.downTime;
+        if (moved < 6 && elapsed < 220) {
+          const sauceId = held.id;
+          const hadStroke = state.sauceStrokes.some(st => st.id === sauceId);
+          clearHeld(true);
+          if (hadStroke) {
+            removeSauceById(sauceId);
+          }
+        }
+      }
+      return;
+    }
+
+    const moved = Math.hypot(e.clientX - held.downX, e.clientY - held.downY);
+    const elapsed = performance.now() - held.downTime;
+
+    if (moved > 14 || elapsed > 230) {
+      handleDrop(e.clientX, e.clientY);
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (held) {
+        dropHeldBack();
+      }
+      const howPop = document.getElementById('how-popover');
+      howPop.classList.remove('show');
+      document.getElementById('how-btn').setAttribute('aria-expanded', 'false');
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      performUndo();
+    }
+  });
+
+  /* Intro Open */
+  function openBuilder() {
+    if (document.body.classList.contains('open')) return;
+    document.body.classList.add('open');
+    setTimeout(() => showToast('Aggiungi il riso per sushi per iniziare.'), 380);
+  }
+  document.getElementById('intro-box').addEventListener('click', openBuilder);
+  document.getElementById('open-btn').addEventListener('click', openBuilder);
+
+  /* Nav & How it works */
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+      link.classList.add('active');
+    });
+  });
+
+  const howBtn = document.getElementById('how-btn');
+  const howPopover = document.getElementById('how-popover');
+  howBtn.addEventListener('click', () => {
+    const next = !howPopover.classList.contains('show');
+    howPopover.classList.toggle('show', next);
+    howBtn.setAttribute('aria-expanded', String(next));
+  });
+
+  /* Top it off */
+  document.getElementById('top-off-btn').addEventListener('click', () => {
+    if (!state.hasRice || state.piles.length < 1) return;
+    pushUndo();
+    state.topped = true;
+    runGarnishRain();
+    showToast('Una bowl davvero speciale.');
+    setTimeout(() => {
+      if (state.topped) openAndPrintReceipt(false);
+    }, 650);
+  });
+
+  /* Back to building */
+  document.getElementById('back-build-btn').addEventListener('click', () => {
+    pushUndo();
+    state.topped = false;
+    state.receiptOpen = false;
+    renderAllState();
+  });
+
+  /* Undo */
+  function performUndo() {
+    if (undoStack.length === 0) return;
+    if (held) clearHeld(false);
+    const prev = undoStack.pop();
+    state = cloneState(prev);
+    renderAllState();
+    if (state.topped) {
+      runGarnishRain();
+      if (state.receiptOpen) openAndPrintReceipt(true);
+    }
+    showToast('Ultima azione annullata.');
+  }
+  document.getElementById('undo-btn').addEventListener('click', performUndo);
+
+  /* Receipt Fulfillment Mode */
+  document.querySelectorAll('input[name="fulfillment"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const val = radio.value;
+      document.getElementById('mode-pickup-lbl').classList.toggle('active', val === 'pickup');
+      document.getElementById('mode-delivery-lbl').classList.toggle('active', val === 'delivery');
+      const prevDisplayed = parseFloat(document.getElementById('rc-total').textContent.replace(/[^0-9.]/g, '')) || 0;
+      updateReceiptTotal(prevDisplayed);
+    });
+  });
+
+  /* Checkout Modal */
+  const checkoutOverlay = document.getElementById('checkout-overlay');
+  const coForm = document.getElementById('co-form');
+  const coConfirm = document.getElementById('co-confirm');
+
+  document.getElementById('checkout-open-btn').addEventListener('click', () => {
+    const isDelivery = document.querySelector('input[name="fulfillment"]:checked')?.value === 'delivery';
+    const locLabel = document.getElementById('co-loc-label');
+    const locSelect = document.getElementById('co-loc');
+
+    if (isDelivery) {
+      locLabel.textContent = 'Consegna a';
+      locSelect.innerHTML = `
+        <option value="742 Harborview Ave, Apt 4B">742 Harborview Ave, Apt 4B</option>
+        <option value="1180 Market St, Suite 300">1180 Market St, Suite 300</option>
+      `;
+    } else {
+      locLabel.textContent = 'Ritira presso';
+      locSelect.innerHTML = `
+        <option value="Poke Ria — Marina Counter">Poke Ria — Banco Marina</option>
+        <option value="Poke Ria — Midtown Kitchen">Poke Ria — Cucina Centro</option>
+      `;
+    }
+
+    document.getElementById('co-total-val').textContent = formatMoney(computeTotal(isDelivery));
+    coForm.classList.remove('hide');
+    coConfirm.classList.remove('show');
+    checkoutOverlay.classList.add('open');
+  });
+
+  coForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    coForm.classList.add('hide');
+    coConfirm.classList.add('show');
+  });
+
+  document.getElementById('build-another-btn').addEventListener('click', () => {
+    checkoutOverlay.classList.remove('open');
+    state = {
+      hasRice: false,
+      piles: [],
+      sauceStrokes: [],
+      sides: {},
+      drinks: {},
+      topped: false,
+      receiptOpen: false
+    };
+    undoStack = [];
+    displayedTotal = 0;
+    document.querySelector('input[name="fulfillment"][value="pickup"]').checked = true;
+    document.getElementById('mode-pickup-lbl').classList.add('active');
+    document.getElementById('mode-delivery-lbl').classList.remove('active');
+    coForm.reset();
+    renderAllState();
+    showToast('La tua bowl è pronta da creare: scegli il riso!');
+  });
+
+  /* Init */
+  buildStaticDOM();
+  renderSprites();
+  window.addEventListener('resize', renderSprites);
+})();
+</script>
+</body>
+</html>
+```[cite: 1]
